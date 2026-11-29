@@ -1,0 +1,19 @@
+# Local data and secrets - never commit
+instance/
+mindmate.env
+*.db
+*.sqlite3
+.env
+
+# Python / tooling
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,162 @@
+[
+ {
+  "phase": "intro",
+  "start": 0.0,
+  "end": 16.5
+ },
+ {
+  "phase": "inhale",
+  "start": 16.5,
+  "end": 20.5
+ },
+ {
+  "phase": "hold",
+  "start": 20.5,
+  "end": 24.5
+ },
+ {
+  "phase": "exhale",
+  "start": 24.5,
+  "end": 30.5
+ },
+ {
+  "phase": "inhale",
+  "start": 30.5,
+  "end": 34.5
+ },
+ {
+  "phase": "hold",
+  "start": 34.5,
+  "end": 38.5
+ },
+ {
+  "phase": "exhale",
+  "start": 38.5,
+  "end": 44.5
+ },
+ {
+  "phase": "inhale",
+  "start": 44.5,
+  "end": 48.5
+ },
+ {
+  "phase": "hold",
+  "start": 48.5,
+  "end": 52.5
+ },
+ {
+  "phase": "exhale",
+  "start": 52.5,
+  "end": 58.5
+ },
+ {
+  "phase": "inhale",
+  "start": 58.5,
+  "end": 62.5
+ },
+ {
+  "phase": "hold",
+  "start": 62.5,
+  "end": 66.5
+ },
+ {
+  "phase": "exhale",
+  "start": 66.5,
+  "end": 72.5
+ },
+ {
+  "phase": "inhale",
+  "start": 72.5,
+  "end": 76.5
+ },
+ {
+  "phase": "hold",
+  "start": 76.5,
+  "end": 80.5
+ },
+ {
+  "phase": "exhale",
+  "start": 80.5,
+  "end": 86.5
+ },
+ {
+  "phase": "inhale",
+  "start": 86.5,
+  "end": 90.5
+ },
+ {
+  "phase": "hold",
+  "start": 90.5,
+  "end": 94.5
+ },
+ {
+  "phase": "exhale",
+  "start": 94.5,
+  "end": 100.5
+ },
+ {
+  "phase": "inhale",
+  "start": 100.5,
+  "end": 104.5
+ },
+ {
+  "phase": "hold",
+  "start": 104.5,
+  "end": 108.5
+ },
+ {
+  "phase": "exhale",
+  "start": 108.5,
+  "end": 114.5
+ },
+ {
+  "phase": "inhale",
+  "start": 114.5,
+  "end": 118.5
+ },
+ {
+  "phase": "hold",
+  "start": 118.5,
+  "end": 122.5
+ },
+ {
+  "phase": "exhale",
+  "start": 122.5,
+  "end": 128.5
+ },
+ {
+  "phase": "inhale",
+  "start": 128.5,
+  "end": 132.5
+ },
+ {
+  "phase": "hold",
+  "start": 132.5,
+  "end": 136.5
+ },
+ {
+  "phase": "exhale",
+  "start": 136.5,
+  "end": 142.5
+ },
+ {
+  "phase": "inhale",
+  "start": 142.5,
+  "end": 146.5
+ },
+ {
+  "phase": "hold",
+  "start": 146.5,
+  "end": 150.5
+ },
+ {
+  "phase": "exhale",
+  "start": 150.5,
+  "end": 156.5
+ },
+ {
+  "phase": "outro",
+  "start": 156.5,
+  "end": 180.0
+ }
+]
