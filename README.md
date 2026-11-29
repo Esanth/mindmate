@@ -4,6 +4,8 @@ Student wellbeing check-in and counsellor booking (project P03). Students record
 check-ins, find verified help contacts and book the campus counsellor. MindMate never gives
 clinical advice.
 
+**Repository:** https://github.com/Esanth/mindmate · **Jira:** project AGT2 (apdg2team2.atlassian.net)
+
 This is the web-app build of the full P03 product backlog (all 15 stories, 48 points). An AppSheet
 version can be built from the kit in [`appsheet-kit/`](appsheet-kit/README.md).
 
