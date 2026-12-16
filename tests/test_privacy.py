@@ -46,7 +46,7 @@ def test_coordinator_cannot_access_individual_records(f):
 
 def test_students_cannot_use_staff_endpoints(f):
     cs = f.client(f.user())
-    for path in ("/api/counsellor/schedule", "/api/counsellor/slots", "/api/coordinator/summary", "/api/coordinator/feedback"):
+    for path in ("/api/counsellor/schedule", "/api/counsellor/slots", "/api/coordinator/summary"):
         assert cs.get(path).status_code == 403, path
     assert cs.post("/api/coordinator/run-reminders", headers=H).status_code == 403
 

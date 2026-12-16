@@ -106,7 +106,7 @@ export async function summary(main, ctx) {
         <td>${cell(w.checkins)}</td><td>${cell(w.bookings)}</td></tr>`).join("")}</tbody></table></div>
     <div class="notice" style="margin-top:18px">${icon("shield")}<div class="small">Only weekly totals are available. No names, roll numbers, mood scores or individual records are shown, and any week with fewer than ${r.threshold} is hidden. Bookings are counted by session week and exclude cancellations.</div></div>
     <div class="card" style="margin-top:18px"><div class="row"><div style="flex:1;min-width:220px"><h3>Reminder emails</h3>
-      <p class="small muted">Reminders are sent automatically the day before each session. You can also run the job now.</p></div>
+      <p class="small muted">Students are emailed when they book or cancel, and again the day before each session. Reminders are checked automatically; you can also run the check now.</p></div>
       <button class="btn btn-ghost" data-run>${icon("bell")} Run reminder job now</button></div></div>`;
   $("[data-run]", main).addEventListener("click", async () => {
     try {
@@ -114,35 +114,4 @@ export async function summary(main, ctx) {
       toast(`Reminder job finished: ${res.sent} sent.`);
     } catch (ex) { toast(ex.message, "bad"); }
   });
-}
-
-// =================================================================== P03-US12 Peer-testing summary
-export async function peerFeedback(main, ctx) {
-  const r = await api("/api/coordinator/feedback");
-  main.innerHTML = `${pageHead("clipboard", "Peer testing summary", "Anonymous feedback from the five-person peer test (task script in docs/PEER_TEST_SCRIPT.md).")}
-    <div class="stats">
-      <div class="card stat"><span class="muted small">Testers</span><b>${r.count} / ${r.target}</b>
-        <div class="meter"><i style="width:${Math.min(100, (r.count / r.target) * 100)}%"></i></div></div>
-      <div class="card stat"><span class="muted small">Felt safe (avg of 5)</span><b>${r.avg_felt_safe ?? "–"}</b></div>
-      <div class="card stat"><span class="muted small">Easy to use (avg of 5)</span><b>${r.avg_easy_to_use ?? "–"}</b></div>
-      <div class="card stat"><span class="muted small">Clinical wording reports open</span><b>${r.clinical_reports.filter((c) => c.status === "open").length}</b></div>
-    </div>
-    <div class="two-col" style="margin-top:18px">
-      <div class="card"><h3 style="margin-bottom:12px">Task completion</h3>
-        ${Object.values(r.tasks).map((t) => `<div style="margin-bottom:10px"><div class="row small" style="justify-content:space-between"><span>${esc(t.text)}</span><b>${t.completed}/${r.count}</b></div>
-          <div class="meter"><i style="width:${r.count ? (t.completed / r.count) * 100 : 0}%"></i></div></div>`).join("")}</div>
-      <div class="card"><h3 style="margin-bottom:6px">Wording that felt clinical</h3><p class="small muted" style="margin-bottom:12px">Fix each one before the Sprint Review, then mark it fixed.</p>
-        ${r.clinical_reports.length ? r.clinical_reports.map((c) => `<div class="list-item"><div style="flex:1;min-width:0"><p class="small" style="overflow-wrap:anywhere">${esc(c.text)}</p>
-          <span class="tiny muted">${esc(c.tester || "Anonymous")}</span></div>
-          <button class="btn btn-sm ${c.status === "fixed" ? "btn-soft" : "btn-ghost"}" data-fb="${c.id}" data-st="${c.status === "fixed" ? "open" : "fixed"}">${c.status === "fixed" ? icon("check") + " Fixed" : "Mark fixed"}</button></div>`).join("")
-          : `<p class="muted small">None reported.</p>`}</div>
-    </div>
-    <div class="card" style="margin-top:18px"><h3 style="margin-bottom:12px">Comments</h3>
-      ${r.comments.length ? r.comments.map((c) => `<div class="list-item"><p class="small" style="overflow-wrap:anywhere"><b>${esc(c.tester || "Anonymous")}:</b> ${esc(c.text)}</p></div>`).join("") : `<p class="muted small">No comments yet.</p>`}</div>`;
-  $$("[data-fb]", main).forEach((b) => b.addEventListener("click", async () => {
-    try {
-      await api(`/api/coordinator/feedback/${b.dataset.fb}/status`, { method: "POST", body: { status: b.dataset.st } });
-      peerFeedback(main, ctx);
-    } catch (ex) { toast(ex.message, "bad"); }
-  }));
 }

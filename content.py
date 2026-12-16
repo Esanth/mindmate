@@ -260,30 +260,80 @@ BOOKING = {
 }
 
 # ---------------------------------------------------------------- P03-US15 Reminder email
-REMINDER_EMAIL = {
-    "subject": "Reminder: your MindMate session tomorrow",
+BOOKING_EMAILS = {
+    "booked": {
+        "subject": "Booked: your MindMate session on {date}",
+        "body": (
+            "Hi {first_name},\n\n"
+            "Your counselling session is booked for {date} at {time} "
+            "with {counsellor} ({location}).\n\n"
+            "We will email you a reminder the day before. If you can no longer make it, please cancel in "
+            "MindMate under My Bookings so another student can use the slot.\n\n"
+            "- MindMate"
+        ),
+    },
+    "cancelled": {
+        "subject": "Cancelled: your MindMate session on {date}",
+        "body": (
+            "Hi {first_name},\n\n"
+            "Your counselling session on {date} at {time} with {counsellor} has been cancelled, "
+            "and the slot is free for other students.\n\n"
+            "You can book another time whenever you like under Book a session in MindMate.\n\n"
+            "- MindMate"
+        ),
+    },
+    "reminder": {
+        "subject": "Reminder: your MindMate session tomorrow",
+        "body": (
+            "Hi {first_name},\n\n"
+            "This is a reminder that you have a counselling session tomorrow, {date}, at {time} "
+            "with {counsellor} ({location}).\n\n"
+            "If you can no longer make it, please cancel in MindMate under My Bookings so another "
+            "student can use the slot.\n\n"
+            "- MindMate"
+        ),
+    },
+}
+REMINDER_EMAIL = BOOKING_EMAILS["reminder"]
+
+PASSWORD_RESET_EMAIL = {
+    "subject": "Reset your MindMate password",
     "body": (
         "Hi {first_name},\n\n"
-        "This is a reminder that you have a counselling session tomorrow, {date}, at {time} "
-        "with {counsellor} ({location}).\n\n"
-        "If you can no longer make it, please cancel in MindMate under My Bookings so another "
-        "student can use the slot.\n\n"
+        "Someone asked to reset the password for your MindMate account. To choose a new password, "
+        "open this link within 30 minutes:\n\n{link}\n\n"
+        "If this wasn't you, you can ignore this email and your password stays the same.\n\n"
         "- MindMate"
     ),
 }
 
-# ---------------------------------------------------------------- P03-US12 Peer testing
-PEER_TEST_TASKS = [
-    {"id": "t1", "text": "Sign in and accept the consent screen"},
-    {"id": "t2", "text": "Record a mood check-in with a note"},
-    {"id": "t3", "text": "Find the Tele MANAS number on the Help screen"},
-    {"id": "t4", "text": "Read one self-care card"},
-    {"id": "t5", "text": "Find out whether sessions are confidential (FAQs)"},
-    {"id": "t6", "text": "Book a counselling slot, then find it in My Bookings"},
-    {"id": "t7", "text": "Cancel that booking"},
-    {"id": "t8", "text": "Open My Trend"},
-    {"id": "t9", "text": "Play the breathing exercise and return Home"},
-]
+# Words for the branded HTML version of each email (mailer.py builds the layout). Plain text stays the fallback.
+EMAIL_HTML = {
+    "booked": {"badge": "Booked", "heading": "You're booked, {first_name}",
+               "intro": "Your counselling session is confirmed. Here are the details.",
+               "after": "We'll send you a reminder the day before. If you can no longer make it, please cancel in "
+                        "My Bookings so another student can use the slot.",
+               "button": "View My Bookings", "path": "#/bookings", "accent": "#2d7443", "accent_bg": "#e2f3e5"},
+    "cancelled": {"badge": "Cancelled", "heading": "Session cancelled",
+                  "intro": "Hi {first_name}, this session has been cancelled and the slot is free for other students.",
+                  "after": "You can book another time whenever you like.",
+                  "button": "Book another time", "path": "#/book", "accent": "#8a5a00", "accent_bg": "#fdf1d8"},
+    "reminder": {"badge": "Tomorrow", "heading": "See you tomorrow, {first_name}",
+                 "intro": "A friendly reminder about your counselling session tomorrow.",
+                 "after": "If you can no longer make it, please cancel in My Bookings so another student can use the slot.",
+                 "button": "View My Bookings", "path": "#/bookings", "accent": "#7a58c4", "accent_bg": "#efe6fc"},
+    "reset": {"badge": "Password", "heading": "Reset your password",
+              "intro": "Hi {first_name}, someone asked to reset the password for your MindMate account. "
+                       "The button below works for 30 minutes.",
+              "after": "If this wasn't you, you can ignore this email and your password stays the same.",
+              "button": "Choose a new password", "accent": "#7a58c4", "accent_bg": "#efe6fc"},
+}
+EMAIL_HELP_LINE = "Need to talk to someone now? Tele MANAS 14416 (free, 24 hours) · Emergency 112"
+
+EMAIL_FOOTER = (
+    "\n\n--\nThis is an automatic email from MindMate, a student wellbeing project. "
+    "It only contains appointment details, never anything you wrote in a check-in."
+)
 
 # ---------------------------------------------------------------- P03-US13 Coordinator summary
 SUMMARY = {
@@ -292,6 +342,11 @@ SUMMARY = {
     "threshold": 5,
     "weeks": 8,
 }
+
+
+def _email_enabled():
+    import os
+    return bool(os.environ.get("MINDMATE_SMTP_HOST") and os.environ.get("MINDMATE_SMTP_USER"))
 
 
 def public_content():
@@ -312,6 +367,6 @@ def public_content():
         "disclaimer": DISCLAIMER,
         "relax": RELAX,
         "booking": BOOKING,
-        "peer_test_tasks": PEER_TEST_TASKS,
+        "email_enabled": _email_enabled(),
         "summary": SUMMARY,
     }

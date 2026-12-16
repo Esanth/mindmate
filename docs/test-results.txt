@@ -1,78 +1,99 @@
-tests/test_booking.py::test_only_free_future_slots_in_next_two_weeks_are_shown PASSED
-tests/test_booking.py::test_empty_availability PASSED
-tests/test_booking.py::test_counsellor_publishes_and_removes_slots PASSED
-tests/test_booking.py::test_booked_slot_cannot_be_removed PASSED
-tests/test_booking.py::test_booking_reserves_slot_under_my_account_and_shows_in_my_bookings PASSED
-tests/test_booking.py::test_two_students_cannot_book_the_same_slot PASSED
-tests/test_booking.py::test_database_rejects_double_booking_even_without_the_api PASSED
-tests/test_booking.py::test_cannot_book_past_or_out_of_window_or_missing_slots PASSED
-tests/test_booking.py::test_cancel_frees_the_slot_and_moves_booking_out_of_active PASSED
-tests/test_booking.py::test_cannot_cancel_someone_elses_or_a_started_booking PASSED
-tests/test_booking.py::test_bookings_are_private_to_the_student PASSED
-tests/test_booking.py::test_schedule_lists_upcoming_sorted_and_attendance_saves_after_session PASSED
-tests/test_booking.py::test_session_in_progress_cannot_be_marked_yet PASSED
-tests/test_booking.py::test_cancelled_bookings_do_not_appear_in_schedule PASSED
-tests/test_booking.py::test_reminder_sent_once_for_tomorrows_booking_with_correct_details PASSED
-tests/test_booking.py::test_no_reminder_for_cancelled_booking PASSED
-tests/test_booking.py::test_no_reminder_for_bookings_not_tomorrow PASSED
-tests/test_booking.py::test_reminder_is_sent_from_the_start_of_the_day_before PASSED
-tests/test_booking.py::test_inbox_is_private PASSED
-tests/test_checkins.py::test_signed_in_required PASSED
-tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[1] PASSED
-tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[2] PASSED
-tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[3] PASSED
-tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[4] PASSED
-tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[5] PASSED
-tests/test_checkins.py::test_note_is_optional_and_blank_note_is_stored_as_empty PASSED
-tests/test_checkins.py::test_optional_emotion_tag PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[0] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[6] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[-1] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[3] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[3.5] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[True] PASSED
-tests/test_checkins.py::test_invalid_scores_rejected[None] PASSED
-tests/test_checkins.py::test_overlong_note_rejected PASSED
-tests/test_checkins.py::test_low_score_routes_to_help_without_advice[1-True] PASSED
-tests/test_checkins.py::test_low_score_routes_to_help_without_advice[2-True] PASSED
-tests/test_checkins.py::test_low_score_routes_to_help_without_advice[3-False] PASSED
-tests/test_checkins.py::test_low_score_routes_to_help_without_advice[4-False] PASSED
-tests/test_checkins.py::test_low_score_routes_to_help_without_advice[5-False] PASSED
-tests/test_checkins.py::test_trend_returns_only_last_30_days PASSED
-tests/test_checkins.py::test_trend_threshold_is_five_checkins PASSED
-tests/test_checkins.py::test_student_can_delete_own_checkin PASSED
-tests/test_privacy.py::test_each_student_sees_only_their_own_checkins PASSED
-tests/test_privacy.py::test_student_cannot_delete_another_students_checkin PASSED
-tests/test_privacy.py::test_counsellor_cannot_access_mood_checkins PASSED
-tests/test_privacy.py::test_coordinator_cannot_access_individual_records PASSED
-tests/test_privacy.py::test_students_cannot_use_staff_endpoints PASSED
-tests/test_privacy.py::test_signed_out_requests_are_rejected PASSED
-tests/test_privacy.py::test_state_changing_requests_need_the_api_header PASSED
-tests/test_privacy.py::test_wrong_password_is_rejected_and_rate_limited PASSED
-tests/test_privacy.py::test_counsellor_schedule_exposes_only_date_time_and_first_name PASSED
-tests/test_privacy.py::test_counsellor_sees_only_their_own_bookings PASSED
-tests/test_privacy.py::test_disclaimer_must_be_accepted_before_continuing PASSED
-tests/test_privacy.py::test_new_signup_starts_without_consent_and_consent_is_stored PASSED
-tests/test_privacy.py::test_help_content_is_available_without_signing_in PASSED
-tests/test_privacy.py::test_summary_shows_only_weekly_totals_and_hides_counts_below_five PASSED
-tests/test_privacy.py::test_summary_counts_bookings_but_not_cancellations PASSED
-tests/test_production.py::test_timezone_setting_controls_now PASSED
-tests/test_production.py::test_production_mode_secures_cookies_and_adds_hsts PASSED
-tests/test_production.py::test_rate_limit_uses_forwarded_client_ip_in_production PASSED
-tests/test_production.py::test_reminders_run_during_requests_in_production PASSED
-tests/test_production.py::test_envfile_does_not_override_real_environment PASSED
-tests/test_safety_content.py::test_no_clinical_language_in_any_content PASSED
-tests/test_safety_content.py::test_no_clinical_language_in_frontend_code PASSED
-tests/test_safety_content.py::test_scanner_catches_clinical_wording PASSED
-tests/test_safety_content.py::test_eight_resource_cards_with_title_and_under_80_words PASSED
-tests/test_safety_content.py::test_at_least_six_faqs_each_under_60_words_and_confidentiality_stated PASSED
-tests/test_safety_content.py::test_faq_covers_what_happens_in_a_session PASSED
-tests/test_safety_content.py::test_disclaimer_says_not_clinical_and_lists_emergency_contacts PASSED
-tests/test_safety_content.py::test_help_lists_tele_manas_14416_and_campus_counsellor PASSED
-tests/test_safety_content.py::test_every_phone_number_has_a_dialable_tel_value PASSED
-tests/test_safety_content.py::test_help_screen_renders_tel_links PASSED
-tests/test_safety_content.py::test_trend_labels_are_neutral PASSED
-tests/test_safety_content.py::test_breathing_audio_is_three_minutes_and_has_a_schedule PASSED
-tests/test_safety_content.py::test_audio_is_served PASSED
-tests/test_safety_content.py::test_peer_feedback_is_anonymous_and_summarised_for_coordinator PASSED
-tests/test_safety_content.py::test_peer_feedback_requires_ratings PASSED
+============================= test session starts =============================
+platform win32 -- Python 3.13.17, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\ADMIN\AppData\Local\Programs\Python\Python313\python.exe
+rootdir: D:\Cook\mindmate
+collecting ... collected 92 items
+
+tests/test_booking.py::test_only_free_future_slots_in_next_two_weeks_are_shown PASSED [  1%]
+tests/test_booking.py::test_empty_availability PASSED                    [  2%]
+tests/test_booking.py::test_counsellor_publishes_and_removes_slots PASSED [  3%]
+tests/test_booking.py::test_booked_slot_cannot_be_removed PASSED         [  4%]
+tests/test_booking.py::test_booking_reserves_slot_under_my_account_and_shows_in_my_bookings PASSED [  5%]
+tests/test_booking.py::test_two_students_cannot_book_the_same_slot PASSED [  6%]
+tests/test_booking.py::test_database_rejects_double_booking_even_without_the_api PASSED [  7%]
+tests/test_booking.py::test_cannot_book_past_or_out_of_window_or_missing_slots PASSED [  8%]
+tests/test_booking.py::test_cancel_frees_the_slot_and_moves_booking_out_of_active PASSED [  9%]
+tests/test_booking.py::test_cannot_cancel_someone_elses_or_a_started_booking PASSED [ 10%]
+tests/test_booking.py::test_bookings_are_private_to_the_student PASSED   [ 11%]
+tests/test_booking.py::test_schedule_lists_upcoming_sorted_and_attendance_saves_after_session PASSED [ 13%]
+tests/test_booking.py::test_session_in_progress_cannot_be_marked_yet PASSED [ 14%]
+tests/test_booking.py::test_cancelled_bookings_do_not_appear_in_schedule PASSED [ 15%]
+tests/test_booking.py::test_reminder_sent_once_for_tomorrows_booking_with_correct_details PASSED [ 16%]
+tests/test_booking.py::test_no_reminder_for_cancelled_booking PASSED     [ 17%]
+tests/test_booking.py::test_no_reminder_for_bookings_not_tomorrow PASSED [ 18%]
+tests/test_booking.py::test_reminder_is_sent_from_the_start_of_the_day_before PASSED [ 19%]
+tests/test_booking.py::test_inbox_is_private PASSED                      [ 20%]
+tests/test_checkins.py::test_signed_in_required PASSED                   [ 21%]
+tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[1] PASSED [ 22%]
+tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[2] PASSED [ 23%]
+tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[3] PASSED [ 25%]
+tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[4] PASSED [ 26%]
+tests/test_checkins.py::test_all_five_scores_save_date_score_and_note_against_my_account[5] PASSED [ 27%]
+tests/test_checkins.py::test_note_is_optional_and_blank_note_is_stored_as_empty PASSED [ 28%]
+tests/test_checkins.py::test_optional_emotion_tag PASSED                 [ 29%]
+tests/test_checkins.py::test_invalid_scores_rejected[0] PASSED           [ 30%]
+tests/test_checkins.py::test_invalid_scores_rejected[6] PASSED           [ 31%]
+tests/test_checkins.py::test_invalid_scores_rejected[-1] PASSED          [ 32%]
+tests/test_checkins.py::test_invalid_scores_rejected[3] PASSED           [ 33%]
+tests/test_checkins.py::test_invalid_scores_rejected[3.5] PASSED         [ 34%]
+tests/test_checkins.py::test_invalid_scores_rejected[True] PASSED        [ 35%]
+tests/test_checkins.py::test_invalid_scores_rejected[None] PASSED        [ 36%]
+tests/test_checkins.py::test_overlong_note_rejected PASSED               [ 38%]
+tests/test_checkins.py::test_low_score_routes_to_help_without_advice[1-True] PASSED [ 39%]
+tests/test_checkins.py::test_low_score_routes_to_help_without_advice[2-True] PASSED [ 40%]
+tests/test_checkins.py::test_low_score_routes_to_help_without_advice[3-False] PASSED [ 41%]
+tests/test_checkins.py::test_low_score_routes_to_help_without_advice[4-False] PASSED [ 42%]
+tests/test_checkins.py::test_low_score_routes_to_help_without_advice[5-False] PASSED [ 43%]
+tests/test_checkins.py::test_trend_returns_only_last_30_days PASSED      [ 44%]
+tests/test_checkins.py::test_trend_threshold_is_five_checkins PASSED     [ 45%]
+tests/test_checkins.py::test_student_can_delete_own_checkin PASSED       [ 46%]
+tests/test_email_and_live.py::test_booking_and_cancelling_email_the_student PASSED [ 47%]
+tests/test_email_and_live.py::test_cancelling_twice_sends_one_email PASSED [ 48%]
+tests/test_email_and_live.py::test_without_email_setup_bookings_still_work_and_keep_a_copy PASSED [ 50%]
+tests/test_email_and_live.py::test_an_email_failure_never_breaks_a_booking PASSED [ 51%]
+tests/test_email_and_live.py::test_emails_never_contain_mood_data PASSED [ 52%]
+tests/test_email_and_live.py::test_old_outbox_table_gets_kind_column PASSED [ 53%]
+tests/test_email_and_live.py::test_forgot_password_emails_a_one_time_link PASSED [ 54%]
+tests/test_email_and_live.py::test_forgot_password_does_not_reveal_accounts PASSED [ 55%]
+tests/test_email_and_live.py::test_reset_links_expire PASSED             [ 56%]
+tests/test_email_and_live.py::test_one_students_typos_do_not_lock_out_the_class PASSED [ 57%]
+tests/test_email_and_live.py::test_many_students_can_sign_up_from_one_network PASSED [ 58%]
+tests/test_email_and_live.py::test_prepare_live_keeps_staff_and_switches_off_demo_students PASSED [ 59%]
+tests/test_email_and_live.py::test_prepare_live_can_wipe_all_students PASSED [ 60%]
+tests/test_email_and_live.py::test_a_new_signup_can_book_straight_away PASSED [ 61%]
+tests/test_email_and_live.py::test_emails_have_a_branded_html_version PASSED [ 63%]
+tests/test_email_and_live.py::test_html_email_escapes_names PASSED       [ 64%]
+tests/test_privacy.py::test_each_student_sees_only_their_own_checkins PASSED [ 65%]
+tests/test_privacy.py::test_student_cannot_delete_another_students_checkin PASSED [ 66%]
+tests/test_privacy.py::test_counsellor_cannot_access_mood_checkins PASSED [ 67%]
+tests/test_privacy.py::test_coordinator_cannot_access_individual_records PASSED [ 68%]
+tests/test_privacy.py::test_students_cannot_use_staff_endpoints PASSED   [ 69%]
+tests/test_privacy.py::test_signed_out_requests_are_rejected PASSED      [ 70%]
+tests/test_privacy.py::test_state_changing_requests_need_the_api_header PASSED [ 71%]
+tests/test_privacy.py::test_wrong_password_is_rejected_and_rate_limited PASSED [ 72%]
+tests/test_privacy.py::test_counsellor_schedule_exposes_only_date_time_and_first_name PASSED [ 73%]
+tests/test_privacy.py::test_counsellor_sees_only_their_own_bookings PASSED [ 75%]
+tests/test_privacy.py::test_disclaimer_must_be_accepted_before_continuing PASSED [ 76%]
+tests/test_privacy.py::test_new_signup_starts_without_consent_and_consent_is_stored PASSED [ 77%]
+tests/test_privacy.py::test_help_content_is_available_without_signing_in PASSED [ 78%]
+tests/test_privacy.py::test_summary_shows_only_weekly_totals_and_hides_counts_below_five PASSED [ 79%]
+tests/test_privacy.py::test_summary_counts_bookings_but_not_cancellations PASSED [ 80%]
+tests/test_production.py::test_timezone_setting_controls_now PASSED      [ 81%]
+tests/test_production.py::test_production_mode_secures_cookies_and_adds_hsts PASSED [ 82%]
+tests/test_production.py::test_rate_limit_uses_forwarded_client_ip_in_production PASSED [ 83%]
+tests/test_production.py::test_reminders_run_during_requests_in_production PASSED [ 84%]
+tests/test_production.py::test_envfile_does_not_override_real_environment PASSED [ 85%]
+tests/test_safety_content.py::test_no_clinical_language_in_any_content PASSED [ 86%]
+tests/test_safety_content.py::test_no_clinical_language_in_frontend_code PASSED [ 88%]
+tests/test_safety_content.py::test_scanner_catches_clinical_wording PASSED [ 89%]
+tests/test_safety_content.py::test_eight_resource_cards_with_title_and_under_80_words PASSED [ 90%]
+tests/test_safety_content.py::test_at_least_six_faqs_each_under_60_words_and_confidentiality_stated PASSED [ 91%]
+tests/test_safety_content.py::test_faq_covers_what_happens_in_a_session PASSED [ 92%]
+tests/test_safety_content.py::test_disclaimer_says_not_clinical_and_lists_emergency_contacts PASSED [ 93%]
+tests/test_safety_content.py::test_help_lists_tele_manas_14416_and_campus_counsellor PASSED [ 94%]
+tests/test_safety_content.py::test_every_phone_number_has_a_dialable_tel_value PASSED [ 95%]
+tests/test_safety_content.py::test_help_screen_renders_tel_links PASSED  [ 96%]
+tests/test_safety_content.py::test_trend_labels_are_neutral PASSED       [ 97%]
+tests/test_safety_content.py::test_breathing_audio_is_three_minutes_and_has_a_schedule PASSED [ 98%]
+tests/test_safety_content.py::test_audio_is_served PASSED                [100%]
+
+============================= 92 passed in 13.18s =============================

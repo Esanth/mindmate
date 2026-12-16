@@ -52,7 +52,9 @@ export async function home(main, ctx) {
           ${sessionCard}
           <div class="card"><div class="card-title">${icon("chart")}<h3>Your Check-ins This Week</h3></div>
             <div class="week-wrap"><div class="chart">${weekChart(ci.checkins)}</div>
-              <div class="encourage">${icon("heart")}<div><b>You're doing great!</b><p class="small muted">Taking time to check in with yourself is a big step. Keep going!</p></div></div>
+              <div class="encourage">${icon("heart")}<div>${ci.checkins.length
+                ? `<b>You're doing great!</b><p class="small muted">Taking time to check in with yourself is a big step. Keep going!</p>`
+                : `<b>Your week starts here</b><p class="small muted">Check in once a day and watch your week fill up. It only takes a few seconds.</p>`}</div></div>
             </div>
             <p style="margin-top:8px"><a class="small" href="#/trend">See your 30-day trend</a></p></div>
         </div>
@@ -269,13 +271,25 @@ export async function book(main, ctx) {
       main.innerHTML = `<div class="card center stack-lg" style="max-width:560px;margin:20px auto">
         <div style="width:72px;height:72px;margin:0 auto;border-radius:50%;background:var(--ok-bg);color:var(--ok-ink);display:grid;place-items:center">${icon("check").replace("<svg", '<svg style="width:36px;height:36px"')}</div>
         <div><h1>You're booked!</h1><p class="muted" style="margin-top:6px">${esc(fmtDayLong(parseLocal(bk.starts_at)))}, ${esc(timeRange(bk.starts_at, bk.ends_at))}<br>${esc(bk.counsellor)} · ${esc(bk.location)}</p></div>
-        <p class="small muted">You'll get a reminder email the day before.</p>
+        <p class="small muted">${emailLine(res.email, ctx, "We've emailed you a confirmation, and you'll get a reminder the day before.")}</p>
         <div class="row" style="justify-content:center"><a class="btn btn-primary" href="#/bookings">My Bookings</a><a class="btn btn-ghost" href="#/home">Home</a></div></div>`;
     } catch (ex) {
       toast(ex.message, "bad");
       book(main, ctx); // refresh: the slot may have been taken
     }
   });
+}
+
+// Booking emails (US15): 'smtp' = sent, 'smtp-failed' = could not be sent, 'outbox' = email not set up on this site.
+function emailLine(delivery, ctx, sentText) {
+  if (delivery === "smtp") return esc(sentText);
+  if (delivery === "smtp-failed") return "We couldn't send the confirmation email just now, but your booking is saved. You can see it in My Bookings.";
+  return "Your booking is saved. You can see it, and a copy of the confirmation, in My Bookings.";
+}
+function deliveryBadge(d) {
+  if (d === "smtp") return `<span class="badge ok">Emailed</span>`;
+  if (d === "smtp-failed") return `<span class="badge grey">Not delivered</span>`;
+  return `<span class="badge grey">Saved here</span>`;
 }
 
 // =================================================================== P03-US08 / US15 My Bookings
@@ -287,12 +301,13 @@ export async function bookings(main, ctx) {
       <button role="tab" data-tab="upcoming">Upcoming (${r.upcoming.length})</button><button role="tab" data-tab="past">Past & cancelled (${r.past.length})</button></div>
       <span class="spacer"></span><a class="btn btn-soft btn-sm" href="#/book">${icon("plus")} Book a session</a></div>
     <div data-list></div>
-    <div class="card" style="margin-top:22px"><div class="card-title">${icon("bell")}<h3>Reminders</h3></div>
-      <p class="small muted" style="margin-bottom:12px">Reminder emails sent to you the day before a session.</p>
+    <div class="card" style="margin-top:22px"><div class="card-title">${icon("bell")}<h3>Emails</h3></div>
+      <p class="small muted" style="margin-bottom:12px">Booking confirmations, cancellations and day-before reminders${ctx.state.me.email ? ` sent to <b>${esc(ctx.state.me.email)}</b>` : ""}.</p>
       ${inbox.messages.length ? inbox.messages.map((m) => `<details class="list-item" style="display:block"><summary style="cursor:pointer"><b>${esc(m.subject)}</b>
-        <span class="tiny muted"> · ${esc(parseLocal(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span></summary>
+        <span class="tiny muted"> · ${esc(parseLocal(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span>
+        ${deliveryBadge(m.delivery)}</summary>
         <pre style="white-space:pre-wrap;font:inherit;margin:10px 0 0" class="small">${esc(m.body)}</pre></details>`).join("")
-        : `<p class="muted small">No reminders yet.</p>`}</div>`;
+        : `<p class="muted small">No emails yet. When you book or cancel a session, a copy of the email appears here.</p>`}</div>`;
 
   function item(b, upcoming) {
     const s = parseLocal(b.starts_at);
@@ -309,11 +324,11 @@ export async function bookings(main, ctx) {
       : `<div class="card empty">${icon("calendar")}<p>${tab === "upcoming" ? "No upcoming sessions." : "Nothing here yet."}</p></div>`;
     $$("[data-cancel]", main).forEach((btn) => btn.addEventListener("click", async () => {
       const b = r.upcoming.find((x) => x.id === Number(btn.dataset.cancel));
-      const ok = await modal({ title: "Cancel this session?", bodyHtml: `<p>${esc(fmtDayLong(parseLocal(b.starts_at)))}, ${esc(timeRange(b.starts_at, b.ends_at))}</p><p class="small muted">The slot will be freed for other students, and no reminder will be sent.</p>`, confirmText: "Cancel session", cancelText: "Keep it", danger: true });
+      const ok = await modal({ title: "Cancel this session?", bodyHtml: `<p>${esc(fmtDayLong(parseLocal(b.starts_at)))}, ${esc(timeRange(b.starts_at, b.ends_at))}</p><p class="small muted">The slot will be freed for other students${ctx.state.content.email_enabled ? ", and we'll email you to confirm the cancellation" : ""}.</p>`, confirmText: "Cancel session", cancelText: "Keep it", danger: true });
       if (!ok) return;
       try {
-        await api(`/api/bookings/${b.id}/cancel`, { method: "POST" });
-        toast("Session cancelled.");
+        const res = await api(`/api/bookings/${b.id}/cancel`, { method: "POST" });
+        toast(res.email === "smtp" ? "Session cancelled. We've emailed you a confirmation." : "Session cancelled.");
         bookings(main, ctx);
       } catch (ex) { toast(ex.message, "bad"); }
     }));
@@ -443,42 +458,4 @@ export async function relax(main, ctx) {
     $("a[href='#/home']", main).classList.replace("btn-ghost", "btn-primary");
   });
   window.addEventListener("hashchange", () => audio.pause(), { once: true });
-}
-
-// =================================================================== P03-US12 Peer-test feedback
-export async function feedback(main, ctx) {
-  const tasks = ctx.state.content.peer_test_tasks;
-  const rating = (name, label) => `<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;margin-bottom:8px">${esc(label)}</legend>
-    <div class="filter-row" style="margin:0">${[1, 2, 3, 4, 5].map((n) => `<label class="chip"><input type="radio" name="${name}" value="${n}" style="accent-color:var(--primary)"> ${n}</label>`).join("")}</div>
-    <div class="tiny muted" style="margin-top:4px">1 = not at all, 5 = very</div></fieldset>`;
-  main.innerHTML = `${pageHead("message", "Peer testing feedback", "Help us check that MindMate feels safe and easy. Your answers are anonymous.")}
-    <form class="card stack-lg" novalidate style="max-width:760px">
-      <label class="field"><span>Tester label <span class="muted">(optional, e.g. "Tester 3" - please don't use your name)</span></span><input type="text" name="tester_label" maxlength="40"></label>
-      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:700;margin-bottom:8px">Which tasks did you complete?</legend>
-        <div class="stack">${tasks.map((t) => `<label class="check"><input type="checkbox" name="tasks" value="${t.id}"><span>${esc(t.text)}</span></label>`).join("")}</div></fieldset>
-      ${rating("felt_safe", "How safe and comfortable did the app feel?")}
-      ${rating("easy_to_use", "How easy was it to use?")}
-      <label class="field"><span>Did any wording sound clinical, like a diagnosis or medical advice? Where?</span><textarea name="clinical_wording" maxlength="1000"></textarea></label>
-      <label class="field"><span>Any other comments?</span><textarea name="comments" maxlength="2000"></textarea></label>
-      <p class="form-error" role="alert"></p>
-      <div><button class="btn btn-primary" type="submit">Submit feedback</button></div>
-    </form>`;
-  const form = $("form", main);
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(form);
-    if (!fd.get("felt_safe") || !fd.get("easy_to_use")) { $(".form-error", main).textContent = "Please answer both rating questions."; return; }
-    try {
-      await api("/api/feedback", { method: "POST", body: {
-        tester_label: fd.get("tester_label"), tasks_completed: fd.getAll("tasks"),
-        felt_safe: Number(fd.get("felt_safe")), easy_to_use: Number(fd.get("easy_to_use")),
-        clinical_wording: fd.get("clinical_wording"), comments: fd.get("comments"),
-      } });
-      main.innerHTML = `<div class="card center stack" style="max-width:520px;margin:30px auto"><h1>Thank you!</h1><p class="muted">Your feedback has been recorded anonymously.</p>
-        <p><a class="btn btn-primary" href="#/">Back to MindMate</a></p></div>`;
-    } catch (ex) { $(".form-error", main).textContent = ex.message; }
-  });
-  $$(".chip input", main).forEach((i) => i.addEventListener("change", () => {
-    $$(`input[name=${i.name}]`, main).forEach((x) => x.parentElement.setAttribute("aria-pressed", String(x.checked)));
-  }));
 }

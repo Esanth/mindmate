@@ -48,7 +48,8 @@ def words(s):
 
 # ---------------------------------------------------------------- US06: safety scan of every screen's text
 def test_no_clinical_language_in_any_content():
-    everything = [content.public_content(), content.REMINDER_EMAIL, content.BREATHING_SCRIPT]
+    everything = [content.public_content(), content.BOOKING_EMAILS, content.PASSWORD_RESET_EMAIL,
+                  content.EMAIL_FOOTER, content.BREATHING_SCRIPT]
     hits = {s: scan(s) for s in all_strings(everything) if scan(s)}
     assert hits == {}, hits
 
@@ -148,27 +149,3 @@ def test_audio_is_served(app):
     r = app.test_client().get("/static/audio/breathing.wav")
     assert r.status_code == 200 and r.mimetype in ("audio/wav", "audio/x-wav")
     r.close()
-
-
-# ---------------------------------------------------------------- US12: anonymous peer feedback
-def test_peer_feedback_is_anonymous_and_summarised_for_coordinator(f, conn):
-    student, coord = f.user(name="Tester Person"), f.user("coordinator", "Coord Person")
-    cs = f.client(student)
-    for i in range(5):
-        r = cs.post("/api/feedback", json={"tester_label": f"Tester {i + 1}", "felt_safe": 5, "easy_to_use": 4,
-                                           "tasks_completed": ["t1", "t2", "bogus"],
-                                           "clinical_wording": "Trend page felt clinical" if i == 0 else ""}, headers=H)
-        assert r.status_code == 201
-    cols = [r[1] for r in conn.execute("PRAGMA table_info(feedback)")]
-    assert "user_id" not in cols
-    s = f.client(coord).get("/api/coordinator/feedback").json
-    assert s["count"] == 5 and s["avg_felt_safe"] == 5.0 and s["avg_easy_to_use"] == 4.0
-    assert s["tasks"]["t1"]["completed"] == 5 and s["tasks"]["t3"]["completed"] == 0
-    assert len(s["clinical_reports"]) == 1 and s["clinical_reports"][0]["status"] == "open"
-    fid = s["clinical_reports"][0]["id"]
-    assert f.client(coord).post(f"/api/coordinator/feedback/{fid}/status", json={"status": "fixed"}, headers=H).status_code == 200
-    assert f.client(student).get("/api/coordinator/feedback").status_code == 403
-
-
-def test_peer_feedback_requires_ratings(f):
-    assert f.client(f.user()).post("/api/feedback", json={"felt_safe": 9, "easy_to_use": 1}, headers=H).status_code == 400

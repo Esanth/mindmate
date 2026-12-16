@@ -2,7 +2,7 @@
 
 Every one of the 15 P03 stories, each acceptance criterion (from the source workbook's Definition of Done),
 where it is built, and how it is checked. Tests live in `tests/`; the latest run is in
-[test-results.txt](test-results.txt) (78 passed, 29 Nov 2026).
+[test-results.txt](test-results.txt) (92 passed, 7 Dec 2026).
 
 Legend: **Auto** = automated test · **Demo** = verified by hand in the browser · **Team** = needs a person (see the open items at the end of this file)
 
@@ -110,8 +110,8 @@ Also: hashed passwords (scrypt), HttpOnly SameSite session cookie, CSRF header c
 
 | Acceptance criterion | Built in | Checked by |
 |---|---|---|
-| Five testers complete the script → summary of findings recorded | [PEER_TEST_SCRIPT.md](PEER_TEST_SCRIPT.md); in-app anonymous **Give feedback** form; coordinator **Peer testing** summary (count / 5, averages, task completion, comments) | Auto: `test_peer_feedback_is_anonymous_and_summarised_for_coordinator` · **Team**: run the session |
-| Tester finds clinical wording → corrected before review | Clinical-wording reports listed with Mark fixed; all wording in `content.py` | Auto (tracking works) · **Team**: fix and retest |
+| Five testers complete the script → summary of findings recorded | [PEER_TEST_SCRIPT.md](PEER_TEST_SCRIPT.md): task script plus anonymous questions, findings table filled in by the team (run outside the app) | **Team**: run the session |
+| Tester finds clinical wording → corrected before review | All wording in `content.py`; the automated safety scan flags clinical terms | Auto: `test_no_clinical_language_in_any_content`, `test_no_clinical_language_in_frontend_code` · **Team**: fix and retest |
 
 ### P03-US13 · E4 Privacy and Safety · 3 pts · Could
 *Only anonymous aggregate counts of check-ins and bookings.*
@@ -134,8 +134,8 @@ Also: hashed passwords (scrypt), HttpOnly SameSite session cookie, CSRF header c
 
 | Acceptance criterion | Built in | Checked by |
 |---|---|---|
-| Booking tomorrow → when the day starts, reminder email received | `reminders.py` runs every 15 minutes and on startup: from 00:00 on the day before, each active booking gets exactly one reminder (outbox, plus SMTP if configured). Students see it under My Bookings → Reminders | Auto: `test_reminder_sent_once_for_tomorrows_booking_with_correct_details`, `test_reminder_is_sent_from_the_start_of_the_day_before`, `test_no_reminder_for_bookings_not_tomorrow`, `test_inbox_is_private` · Demo |
-| Cancel → no reminder sent | Only `status = 'booked'` bookings qualify, re-checked when the reminder is claimed | Auto: `test_no_reminder_for_cancelled_booking` |
+| Booking tomorrow → when the day starts, reminder email received | `reminders.py` runs every 15 minutes (on the free host: during requests): from 00:00 on the day before, each active booking gets exactly one reminder, emailed through Gmail (`mailer.py`) to the address the student signed up with. Booking and cancelling also send a confirmation email. Every email is also listed under My Bookings → Emails | Auto: `test_reminder_sent_once_for_tomorrows_booking_with_correct_details`, `test_reminder_is_sent_from_the_start_of_the_day_before`, `test_no_reminder_for_bookings_not_tomorrow`, `test_inbox_is_private` · Demo |
+| Cancel → no reminder sent | Only `status = 'booked'` bookings qualify, re-checked when the reminder is claimed; a cancellation email is sent instead | Auto: `test_no_reminder_for_cancelled_booking`, `test_booking_and_cancelling_email_the_student`, `test_an_email_failure_never_breaks_a_booking` |
 
 Email contains only first name, date, time, counsellor and location: no mood data (checked in the test).
 

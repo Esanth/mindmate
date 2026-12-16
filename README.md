@@ -37,7 +37,7 @@ See [docs/DEPLOY.md](docs/DEPLOY.md): PythonAnywhere, about 15 minutes, with a o
 python -m pytest -v
 ```
 
-78 automated tests cover privacy isolation, role access, the consent gate, booking rules, double-booking
+92 automated tests cover privacy isolation, role access, the consent gate, booking rules, double-booking
 prevention, reminders, the weekly-summary threshold, content word limits and a scan of every screen for
 clinical wording. Latest results: [docs/test-results.txt](docs/test-results.txt).
 
@@ -48,19 +48,22 @@ clinical wording. Latest results: [docs/test-results.txt](docs/test-results.txt)
 | `app.py` | Flask server: auth, roles, consent gate, all API endpoints |
 | `db.py` | SQLite schema (double-booking is blocked by a unique index) |
 | `content.py` | **All wellbeing wording**: helplines, self-care cards, FAQs, disclaimer, labels, email text |
-| `reminders.py` | Day-before reminder job (runs every 15 min; outbox + optional SMTP) |
-| `seed.py` | Demo data |
+| `mailer.py` | Booking confirmation / cancellation / reminder and password-reset emails (Gmail SMTP; copy kept in the outbox) |
+| `reminders.py` | Day-before reminder job (runs every 15 min) |
+| `seed.py` | Demo data, and `prepare-live` (students sign up; staff demo accounts stay) |
 | `static/` | Frontend (plain JS modules, no build step), fonts, breathing audio |
 | `tools/make_breathing_audio.py` | Regenerates the 3-minute breathing audio from `content.BREATHING_SCRIPT` |
 | `tests/` | Automated tests |
-| `docs/` | Traceability matrix, privacy/safety checklist, peer-test script, demo accounts |
+| `docs/` | Traceability matrix, privacy/safety checklist, peer-test script (run offline), demo accounts |
 | `appsheet-kit/` | Google Sheets data + step-by-step AppSheet build guide |
 
-## Reminder emails (P03-US15)
+## Emails (P03-US15)
 
-By default reminders go to an outbox that students see under **My Bookings → Reminders**, so the
-feature can be demonstrated without an email account. To also send real email, set these
-environment variables before `python app.py`:
+Students get an email when they book, when they cancel, and the day before a session, at the address they
+signed up with. Every email is also listed under **My Bookings → Emails**, so it works without an email
+account too. Forgotten passwords are reset with an emailed link (valid 30 minutes). On the server, run the
+deploy with `--email` (see [docs/DEPLOY.md](docs/DEPLOY.md#emails-booking-confirmations-cancellations-reminders-password-resets)).
+Locally, set these before `python app.py`:
 
 ```powershell
 $env:MINDMATE_SMTP_HOST="smtp.gmail.com"; $env:MINDMATE_SMTP_PORT="587"

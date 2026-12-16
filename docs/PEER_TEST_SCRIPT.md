@@ -28,9 +28,16 @@ Owner: Suman (Tester), with Jeevan (SM) coordinating. Goal: five peer testers co
 
 ## After the tasks
 
-Ask the tester to open **Account menu → Give feedback** and fill it in (anonymous). The coordinator account's
-**Peer testing** screen then shows the summary: testers so far out of 5, average "felt safe" and "easy to use" scores,
-task completion, clinical-wording reports and comments.
+Ask each tester, anonymously (on paper or a short form; don't record names):
+
+1. Which tasks did you complete? (t1–t9)
+2. How safe and comfortable did the app feel? (1–5)
+3. How easy was it to use? (1–5)
+4. Did any wording sound clinical, like a diagnosis or medical advice? Where?
+5. Any other comments?
+
+Record the results in the findings summary below. (The peer test is run with the team, outside the app, so the live
+demo site only shows what students and staff use.)
 
 ## Findings summary (fill in after five testers)
 
@@ -46,4 +53,4 @@ task completion, clinical-wording reports and comments.
 | Retested by / date | |
 
 Wording fixes go in `content.py` (or the screen's file in `static/js/views/`). After any change, run
-`python -m pytest`. The safety scan will flag clinical terms. Then mark the report **Fixed** on the Peer testing screen.
+`python -m pytest`. The safety scan will flag clinical terms. Then note the fix (and its Jira key) in the table above.

@@ -2,7 +2,7 @@
 
 Run:  python app.py        (see README.md)
 """
-import json
+import hashlib
 import os
 import re
 import secrets
@@ -21,6 +21,7 @@ import envfile  # noqa: F401  (must load before anything reads the environment)
 import clock
 import content
 import db as dbmod
+import mailer
 import reminders
 
 BASE = Path(__file__).resolve().parent
@@ -76,7 +77,17 @@ def create_app(test_config=None):
     conn.close()
     app.teardown_appcontext(dbmod.close_db)
 
-    failed_logins = {}  # ip -> [count, first_failure_epoch]
+    failed_logins = {}  # (ip, login_id) -> [count, first_failure_epoch]
+    ip_events = {}  # (kind, ip) -> [timestamps]: generous per-network caps (a whole class may share one Wi-Fi)
+
+    def over_limit(kind, limit, seconds):
+        """Record one event for this IP; True if it has had more than `limit` in the last `seconds`."""
+        key = (kind, request.remote_addr or "?")
+        now_t = time.time()
+        recent = [t for t in ip_events.get(key, []) if now_t - t < seconds]
+        recent.append(now_t)
+        ip_events[key] = recent
+        return len(recent) > limit
 
     # ------------------------------------------------------------ helpers
     def get_db():
@@ -170,7 +181,9 @@ def create_app(test_config=None):
     # ------------------------------------------------------------ pages
     @app.get("/")
     def index():
-        return send_from_directory(app.static_folder, "index.html")
+        resp = send_from_directory(app.static_folder, "index.html")
+        resp.headers["Cache-Control"] = "no-cache"  # always check for a new page, so new versioned JS/CSS load
+        return resp
 
     # ------------------------------------------------------------ content (public: Help must always be reachable)
     @app.get("/api/content")
@@ -180,6 +193,8 @@ def create_app(test_config=None):
     # ------------------------------------------------------------ auth
     @app.post("/api/auth/signup")
     def signup():
+        if over_limit("signup", 150, 3600):
+            return err("too_many", "Too many sign-ups from this network. Please try again later.", 429)
         d = body()
         full_name = (d.get("full_name") or "").strip()
         roll = (d.get("roll_no") or "").strip().upper()
@@ -190,7 +205,7 @@ def create_app(test_config=None):
         if not ROLLNO_RE.match(roll):
             return err("invalid", "Please enter a valid roll number (letters and numbers).", 400)
         if not EMAIL_RE.match(email):
-            return err("invalid", "Please enter a valid email address (used only for session reminders).", 400)
+            return err("invalid", "Please enter a valid email address (used only for booking emails).", 400)
         if len(pw) < 8:
             return err("invalid", "Password must be at least 8 characters.", 400)
         first = full_name.split()[0]
@@ -210,21 +225,25 @@ def create_app(test_config=None):
 
     @app.post("/api/auth/login")
     def login():
-        ip = request.remote_addr or "?"
-        rec = failed_logins.get(ip)
-        if rec and rec[0] >= 10 and time.time() - rec[1] < 15 * 60:
-            return err("too_many", "Too many attempts. Please wait 15 minutes and try again.", 429)
         d = body()
         login_id = (d.get("login_id") or "").strip().upper()
         pw = d.get("password") or ""
+        # Lock one account after 10 wrong passwords (per network), plus a high cap per network, so one
+        # student's typos never lock out the rest of a class sharing the same Wi-Fi.
+        key = (request.remote_addr or "?", login_id)
+        rec = failed_logins.get(key)
+        if rec and rec[0] >= 10 and time.time() - rec[1] < 15 * 60:
+            return err("too_many", "Too many attempts. Please wait 15 minutes and try again.", 429)
+        if over_limit("login", 300, 15 * 60):
+            return err("too_many", "Too many attempts from this network. Please wait a few minutes.", 429)
         user = get_db().execute("SELECT * FROM users WHERE login_id = ?", (login_id,)).fetchone()
         if user is None or not check_password_hash(user["pw_hash"], pw):
             if not rec or time.time() - rec[1] >= 15 * 60:
-                failed_logins[ip] = [1, time.time()]
+                failed_logins[key] = [1, time.time()]
             else:
                 rec[0] += 1
             return err("bad_credentials", "That roll number / staff ID and password don't match.", 401)
-        failed_logins.pop(ip, None)
+        failed_logins.pop(key, None)
         session.clear()
         session.permanent = True
         session["uid"] = user["id"]
@@ -233,6 +252,55 @@ def create_app(test_config=None):
     @app.post("/api/auth/logout")
     def logout():
         session.clear()
+        return jsonify({"ok": True})
+
+    # ------------------------------------------------------------ forgotten password (emailed link, 30 minutes)
+    def token_hash(token):
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    @app.post("/api/auth/forgot")
+    def forgot_password():
+        if over_limit("forgot", 30, 3600):
+            return err("too_many", "Too many requests. Please try again later.", 429)
+        login_id = (body().get("login_id") or "").strip().upper()
+        done = jsonify({"ok": True, "email_enabled": mailer.enabled(),
+                        "message": "If that roll number has an account, we've emailed a reset link to its "
+                                   "email address. It works for 30 minutes."})
+        user = get_db().execute("SELECT * FROM users WHERE login_id = ? AND pw_hash <> '!disabled'",
+                                (login_id,)).fetchone()
+        if user is None or not user["email"] or not mailer.enabled():
+            return done  # same answer either way: never reveal who has an account
+        now = clock.now()
+        token = secrets.token_urlsafe(32)
+        conn = get_db()
+        conn.execute("DELETE FROM password_resets WHERE user_id = ? OR expires_at < ?", (user["id"], iso(now)))
+        conn.execute(
+            "INSERT INTO password_resets(token_hash, user_id, created_at, expires_at) VALUES (?,?,?,?)",
+            (token_hash(token), user["id"], iso(now), iso(now + timedelta(minutes=30))),
+        )
+        link = request.host_url.rstrip("/") + "/#/reset?token=" + token
+        tpl = content.PASSWORD_RESET_EMAIL
+        mailer.send(user["email"], tpl["subject"], tpl["body"].format(first_name=user["first_name"], link=link),
+                    mailer.render_html("reset", user["first_name"], link=link))
+        return done
+
+    @app.post("/api/auth/reset")
+    def reset_password():
+        d = body()
+        token = d.get("token") or ""
+        pw = d.get("password") or ""
+        if len(pw) < 8:
+            return err("invalid", "Password must be at least 8 characters.", 400)
+        conn = get_db()
+        now = iso(clock.now())
+        row = conn.execute(
+            "SELECT * FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?",
+            (token_hash(token), now),
+        ).fetchone() if isinstance(token, str) and token else None
+        if row is None:
+            return err("bad_token", "This reset link has expired or was already used. Please ask for a new one.", 400)
+        conn.execute("UPDATE password_resets SET used_at = ? WHERE token_hash = ?", (now, row["token_hash"]))
+        conn.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (generate_password_hash(pw), row["user_id"]))
         return jsonify({"ok": True})
 
     @app.get("/api/me")
@@ -351,7 +419,8 @@ def create_app(test_config=None):
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise
-        return jsonify({"booking": booking_row(cur.lastrowid, user["id"])}), 201
+        delivery = mailer.booking_email(conn, cur.lastrowid, "booked", now)  # confirmation email (+ outbox copy)
+        return jsonify({"booking": booking_row(cur.lastrowid, user["id"]), "email": delivery}), 201
 
     def booking_row(bid, student_id):
         r = get_db().execute(
@@ -391,18 +460,19 @@ def create_app(test_config=None):
             return err("not_found", "Booking not found.", 404)
         if b["status"] != "booked" or b["starts_at"] <= iso(clock.now()):
             return err("cannot_cancel", "This booking can no longer be cancelled.", 409)
-        conn.execute(
-            "UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ? AND student_id = ?",
+        cur = conn.execute(
+            "UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ? AND student_id = ? AND status = 'booked'",
             (iso(clock.now()), bid, user["id"]),
         )
-        return jsonify({"booking": booking_row(bid, user["id"])})
+        delivery = mailer.booking_email(conn, bid, "cancelled", clock.now()) if cur.rowcount else None
+        return jsonify({"booking": booking_row(bid, user["id"]), "email": delivery})
 
-    # ------------------------------------------------------------ US15 reminders inbox (student's own)
+    # ------------------------------------------------------------ US15 the student's own booking emails
     @app.get("/api/inbox")
     @require("student")
     def inbox(user):
         rows = get_db().execute(
-            "SELECT id, subject, body, created_at, delivery FROM outbox WHERE user_id = ? ORDER BY created_at DESC",
+            "SELECT id, kind, to_email, subject, body, created_at, delivery FROM outbox WHERE user_id = ? ORDER BY created_at DESC, id DESC",
             (user["id"],),
         ).fetchall()
         return jsonify({"messages": [dict(r) for r in rows]})
@@ -549,63 +619,6 @@ def create_app(test_config=None):
     def run_reminders_now(user):
         n = reminders.run(get_db(), clock.now())
         return jsonify({"sent": n})  # a count only, never message contents
-
-    # ------------------------------------------------------------ US12 peer-test feedback (anonymous)
-    @app.post("/api/feedback")
-    @require(consent=False)
-    def submit_feedback(user):
-        d = body()
-        valid_tasks = {t["id"] for t in content.PEER_TEST_TASKS}
-        tasks = [t for t in (d.get("tasks_completed") or []) if t in valid_tasks]
-        try:
-            safe, easy = int(d.get("felt_safe")), int(d.get("easy_to_use"))
-        except (TypeError, ValueError):
-            return err("invalid", "Please rate both questions.", 400)
-        if not (1 <= safe <= 5 and 1 <= easy <= 5):
-            return err("invalid", "Ratings must be 1 to 5.", 400)
-        get_db().execute(
-            """INSERT INTO feedback(created_at, tester_label, felt_safe, easy_to_use, tasks_completed,
-                                    clinical_wording, comments) VALUES (?,?,?,?,?,?,?)""",
-            (iso(clock.now()), (d.get("tester_label") or "").strip()[:40] or None, safe, easy,
-             json.dumps(tasks), (d.get("clinical_wording") or "").strip()[:1000] or None,
-             (d.get("comments") or "").strip()[:2000] or None),
-        )
-        return jsonify({"ok": True}), 201
-
-    @app.get("/api/coordinator/feedback")
-    @require("coordinator")
-    def feedback_summary(user):
-        rows = [dict(r) for r in get_db().execute("SELECT * FROM feedback ORDER BY created_at").fetchall()]
-        for r in rows:
-            r["tasks_completed"] = json.loads(r["tasks_completed"])
-        n = len(rows)
-        task_rates = {
-            t["id"]: {"text": t["text"], "completed": sum(1 for r in rows if t["id"] in r["tasks_completed"])}
-            for t in content.PEER_TEST_TASKS
-        }
-        return jsonify({
-            "count": n,
-            "target": 5,
-            "avg_felt_safe": round(sum(r["felt_safe"] for r in rows) / n, 1) if n else None,
-            "avg_easy_to_use": round(sum(r["easy_to_use"] for r in rows) / n, 1) if n else None,
-            "tasks": task_rates,
-            "clinical_reports": [
-                {"id": r["id"], "text": r["clinical_wording"], "status": r["status"], "tester": r["tester_label"]}
-                for r in rows if r["clinical_wording"]
-            ],
-            "comments": [{"tester": r["tester_label"], "text": r["comments"]} for r in rows if r["comments"]],
-        })
-
-    @app.post("/api/coordinator/feedback/<int:fid>/status")
-    @require("coordinator")
-    def feedback_status(user, fid):
-        status = body().get("status")
-        if status not in ("open", "fixed"):
-            return err("invalid", "Status must be open or fixed.", 400)
-        cur = get_db().execute("UPDATE feedback SET status = ? WHERE id = ?", (status, fid))
-        if cur.rowcount == 0:
-            return err("not_found", "Not found.", 404)
-        return jsonify({"ok": True})
 
     # ------------------------------------------------------------ background reminder job
     if app.config["START_REMINDER_THREAD"]:

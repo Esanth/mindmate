@@ -7,6 +7,8 @@
     python manage.py list-users [--role counsellor]
     python manage.py run-reminders               # send due reminder emails (schedule daily)
     python manage.py seed-demo --i-understand    # demo data with a PUBLIC password - testing only
+    python manage.py prepare-live --i-understand # before a class demo: students sign up themselves (see docs)
+    python manage.py add-slots                   # top up the counsellor's slots for the next three weeks
 
 Passwords are always typed at a hidden prompt, never passed on the command line.
 """
@@ -53,9 +55,11 @@ def cmd_check(_):
     print(f"Current time: {clock.now():%Y-%m-%d %H:%M} (MINDMATE_TZ={__import__('os').environ.get('MINDMATE_TZ') or 'system local'})")
     print(f"Users:        {n}")
     print(f"Slots ahead:  {conn.execute('SELECT COUNT(*) FROM slots WHERE starts_at > ?', (clock.now().strftime('%Y-%m-%dT%H:%M'),)).fetchone()[0]}")
+    print(f"Email:        {'ON via ' + __import__('os').environ['MINDMATE_SMTP_HOST'] if content._email_enabled() else 'OFF (set MINDMATE_SMTP_* in mindmate.env)'}")
     cc = content.CAMPUS_COUNSELLOR
     print(f"Campus counsellor details verified: {'yes' if cc['verified'] else 'NO - placeholder in content.py'}")
-    demo = conn.execute("SELECT COUNT(*) FROM users WHERE login_id IN ('S1001','COUNSELLOR','COORDINATOR')").fetchone()[0]
+    demo = conn.execute("SELECT COUNT(*) FROM users WHERE login_id IN ('S1001','COUNSELLOR','COORDINATOR') "
+                        "AND pw_hash <> '!disabled'").fetchone()[0]
     if demo:
         print("WARNING: demo accounts with the public demo password exist in this database.")
 
@@ -112,6 +116,29 @@ def cmd_seed_demo(a):
     print("Demo data added.")
 
 
+def cmd_prepare_live(a):
+    if not a.i_understand:
+        sys.exit("This stops the demo student accounts from signing in (or, with --wipe-students, deletes every "
+                 "student and their data), keeps the staff demo accounts, and adds slots. Re-run with --i-understand.")
+    import seed
+    conn, _ = connection()
+    conn.execute("BEGIN IMMEDIATE")
+    removed, disabled, added = seed.prepare_live(conn, wipe_students=a.wipe_students)
+    conn.execute("COMMIT")
+    if a.wipe_students:
+        print(f"Deleted {removed} student account(s) and all their data.")
+    else:
+        print(f"Demo student logins switched off: {disabled}. Old fresh-demo students removed: {removed}.")
+    print(f"Slots added: {added}. Students can now create their own accounts on the sign-up page.")
+    print("Email: " + ("ON" if content._email_enabled() else "OFF (booking emails are only kept in the app)"))
+
+
+def cmd_add_slots(_):
+    import seed
+    conn, _ = connection()
+    print(f"Slots added: {seed.top_up_slots(conn)}")
+
+
 def main():
     p = argparse.ArgumentParser(description="MindMate admin")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -134,6 +161,11 @@ def main():
     sd = sub.add_parser("seed-demo")
     sd.add_argument("--i-understand", action="store_true")
     sd.set_defaults(fn=cmd_seed_demo)
+    pl = sub.add_parser("prepare-live")
+    pl.add_argument("--i-understand", action="store_true")
+    pl.add_argument("--wipe-students", action="store_true", help="delete every student account and its data")
+    pl.set_defaults(fn=cmd_prepare_live)
+    sub.add_parser("add-slots").set_defaults(fn=cmd_add_slots)
     a = p.parse_args()
     a.fn(a)
 

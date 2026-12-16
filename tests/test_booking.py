@@ -179,7 +179,7 @@ def test_no_reminder_for_cancelled_booking(f, conn):
     bid = cs.post("/api/bookings", json={"slot_id": sid}, headers=H).json["booking"]["id"]
     cs.post(f"/api/bookings/{bid}/cancel", headers=H)
     assert reminders.run(conn, NOW) == 0
-    assert conn.execute("SELECT COUNT(*) FROM outbox").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM outbox WHERE kind = 'reminder'").fetchone()[0] == 0
 
 
 def test_no_reminder_for_bookings_not_tomorrow(f, conn):

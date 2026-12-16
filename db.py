@@ -64,29 +64,27 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_one_active_booking_per_slot
     ON bookings(slot_id) WHERE status <> 'cancelled';
 
--- P03-US15: reminder emails (simulated outbox; optionally also delivered by SMTP)
+-- P03-US08 / US15: emails about a booking (confirmation, cancellation, day-before reminder).
+-- Always kept here so the student can see them in My Bookings; also emailed when SMTP is set up.
 CREATE TABLE IF NOT EXISTS outbox (
     id          INTEGER PRIMARY KEY,
     user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     booking_id  INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL DEFAULT 'reminder',   -- 'booked', 'cancelled' or 'reminder'
     to_email    TEXT,
     subject     TEXT NOT NULL,
     body        TEXT NOT NULL,
     created_at  TEXT NOT NULL,
-    delivery    TEXT NOT NULL               -- 'outbox' or 'smtp' or 'smtp-failed'
+    delivery    TEXT NOT NULL               -- 'outbox' (email not set up), 'smtp' or 'smtp-failed'
 );
 
--- P03-US12: anonymous peer-test feedback (no user id stored)
-CREATE TABLE IF NOT EXISTS feedback (
-    id               INTEGER PRIMARY KEY,
-    created_at       TEXT NOT NULL,
-    tester_label     TEXT,
-    felt_safe        INTEGER NOT NULL CHECK (felt_safe BETWEEN 1 AND 5),
-    easy_to_use      INTEGER NOT NULL CHECK (easy_to_use BETWEEN 1 AND 5),
-    tasks_completed  TEXT NOT NULL,          -- JSON list of task ids
-    clinical_wording TEXT,
-    comments         TEXT,
-    status           TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','fixed'))
+-- Forgot password: one-time links sent by email. Only a hash of the token is stored.
+CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash  TEXT PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at  TEXT NOT NULL,
+    expires_at  TEXT NOT NULL,
+    used_at     TEXT
 );
 """
 
@@ -100,6 +98,9 @@ def connect(path):
 
 def init_schema(conn):
     conn.executescript(SCHEMA)
+    # Databases created before booking emails existed: add the outbox.kind column.
+    if "kind" not in [r[1] for r in conn.execute("PRAGMA table_info(outbox)")]:
+        conn.execute("ALTER TABLE outbox ADD COLUMN kind TEXT NOT NULL DEFAULT 'reminder'")
 
 
 def get_db():

@@ -16,7 +16,7 @@ export function login(ctx) {
     <form novalidate>
       <div class="pill-field"><label for="lid">Roll Number:</label><input id="lid" name="login_id" type="text" autocomplete="username" required></div>
       <div class="pill-field"><label for="pw">Password:</label><input id="pw" name="password" type="password" autocomplete="current-password" required></div>
-      <p class="tiny center" style="color:#3f6f68;font-weight:700;margin-top:-4px">Staff: use your staff ID as the roll number.</p>
+      <p class="tiny center" style="color:#3f6f68;font-weight:700;margin-top:-4px">Staff: use your staff ID as the roll number. · <a href="#/forgot">Forgot password?</a></p>
       <p class="form-error center" role="alert"></p>
       <div class="actions"><button class="btn btn-primary btn-block" type="submit">Sign in ${icon("arrow")}</button>
       <p class="switch">New here? <a href="#/signup">Create an account</a></p></div>
@@ -51,7 +51,7 @@ export function signup(ctx) {
       <div class="pill-field"><label for="rn">Roll Number:</label><input id="rn" name="roll_no" type="text" autocomplete="username" required maxlength="20"></div>
       <div class="pill-field"><label for="em">Email:</label><input id="em" name="email" type="email" autocomplete="email" required></div>
       <div class="pill-field"><label for="pw">Password:</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
-      <p class="tiny center" style="color:#3f6f68;font-weight:700;margin-top:-4px">Your email is used only for session reminders. Password: at least 8 characters.</p>
+      <p class="tiny center" style="color:#3f6f68;font-weight:700;margin-top:-4px">We email you only about your bookings (confirmations, cancellations and reminders). Password: at least 8 characters.</p>
       <p class="form-error center" role="alert"></p>
       <div class="actions"><button class="btn btn-primary btn-block" type="submit">Create account ${icon("arrow")}</button>
       <p class="switch">Already have an account? <a href="#/login">Sign in</a></p></div>
@@ -79,6 +79,74 @@ export function signup(ctx) {
     }
   });
   $("#nm").focus();
+}
+
+export function forgot(ctx) {
+  document.title = "MindMate · Forgot password";
+  scene(`<h1>Forgot password</h1><p class="tag">We'll email you a link to choose a new one.</p>
+    <form novalidate>
+      <div class="pill-field"><label for="lid">Roll Number:</label><input id="lid" name="login_id" type="text" autocomplete="username" required></div>
+      <p class="form-error center" role="alert"></p>
+      <div class="notice hidden" role="status"></div>
+      <div class="actions"><button class="btn btn-primary btn-block" type="submit">Email me a reset link ${icon("arrow")}</button>
+      <p class="switch">Remembered it? <a href="#/login">Sign in</a></p></div>
+    </form>${helpStrip}`);
+  const form = $("form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $(".form-error"), ok = $(".notice", form);
+    err.textContent = "";
+    const login_id = form.login_id.value.trim();
+    if (!login_id) { err.textContent = "Please enter your roll number."; return; }
+    const btn = $("button[type=submit]", form);
+    btn.disabled = true;
+    try {
+      const r = await api("/api/auth/forgot", { method: "POST", body: { login_id } });
+      ok.textContent = r.email_enabled ? r.message
+        : "Email isn't switched on for this MindMate site yet, so we can't send a reset link. Please ask the project team to reset it for you.";
+      ok.classList.remove("hidden");
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+    }
+  });
+  $("#lid").focus();
+}
+
+export function reset(ctx) {
+  document.title = "MindMate · New password";
+  const token = ctx.query.get("token") || "";
+  scene(`<h1>New password</h1><p class="tag">Choose a new password for MindMate.</p>
+    <form novalidate>
+      <div class="pill-field"><label for="pw">New password:</label><input id="pw" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="pill-field"><label for="pw2">Repeat it:</label><input id="pw2" name="password2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <p class="tiny center" style="color:#3f6f68;font-weight:700;margin-top:-4px">At least 8 characters.</p>
+      <p class="form-error center" role="alert"></p>
+      <div class="actions"><button class="btn btn-primary btn-block" type="submit">Save new password ${icon("arrow")}</button>
+      <p class="switch"><a href="#/forgot">Send a new link</a> · <a href="#/login">Sign in</a></p></div>
+    </form>`);
+  const form = $("form");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $(".form-error");
+    err.textContent = "";
+    const password = form.password.value;
+    if (password.length < 8) { err.textContent = "Password must be at least 8 characters."; return; }
+    if (password !== form.password2.value) { err.textContent = "The two passwords don't match."; return; }
+    const btn = $("button[type=submit]", form);
+    btn.disabled = true;
+    try {
+      await api("/api/auth/reset", { method: "POST", body: { token, password } });
+      try { await api("/api/auth/logout", { method: "POST" }); } catch { /* ignore */ }
+      ctx.state.me = null;
+      toast("Password changed. Please sign in with your new password.");
+      ctx.go("login");
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+    }
+  });
+  $("#pw").focus();
 }
 
 // P03-US11: shown on first use; nothing else opens until it is accepted.

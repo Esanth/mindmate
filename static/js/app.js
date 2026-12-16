@@ -11,27 +11,27 @@ const ROUTES = {
   student: {
     home: student.home, checkin: student.checkin, trend: student.trend, book: student.book,
     bookings: student.bookings, faqs: student.faqs, help: student.help, resources: student.resources,
-    relax: student.relax, feedback: student.feedback,
+    relax: student.relax,
   },
-  counsellor: { schedule: staff.schedule, availability: staff.availability, faqs: student.faqs, help: student.help, feedback: student.feedback },
-  coordinator: { summary: staff.summary, "peer-feedback": staff.peerFeedback, help: student.help, feedback: student.feedback },
+  counsellor: { schedule: staff.schedule, availability: staff.availability, faqs: student.faqs, help: student.help },
+  coordinator: { summary: staff.summary, help: student.help },
 };
 const HOME = { student: "home", counsellor: "schedule", coordinator: "summary" };
 
 const NAV = {
   student: [["home", "Dashboard", "home"], ["checkin", "Check-in", "smile"], ["book", "Book Session", "calendar"], ["faqs", "FAQs", "help"]],
   counsellor: [["schedule", "My Bookings", "calendar"], ["availability", "Availability", "calplus"], ["faqs", "FAQs", "help"]],
-  coordinator: [["summary", "Summary", "chart"], ["peer-feedback", "Peer testing", "clipboard"]],
+  coordinator: [["summary", "Summary", "chart"]],
 };
 const MOBILE = {
   student: [["home", "Home", "home"], ["checkin", "Check-in", "smile"], ["bookings", "Bookings", "calendar"], ["faqs", "FAQs", "help"], ["help", "Help", "lifebuoy"]],
   counsellor: [["schedule", "Bookings", "calendar"], ["availability", "Availability", "calplus"], ["help", "Help", "lifebuoy"]],
-  coordinator: [["summary", "Summary", "chart"], ["peer-feedback", "Testing", "clipboard"], ["help", "Help", "lifebuoy"]],
+  coordinator: [["summary", "Summary", "chart"], ["help", "Help", "lifebuoy"]],
 };
 const MENU = {
-  student: [["trend", "My Trend", "chart"], ["bookings", "My Bookings", "calendar"], ["resources", "Self-care cards", "leaf"], ["relax", "Relax", "wind"], ["help", "Help & contacts", "lifebuoy"], ["feedback", "Give feedback", "message"]],
-  counsellor: [["help", "Help & contacts", "lifebuoy"], ["feedback", "Give feedback", "message"]],
-  coordinator: [["help", "Help & contacts", "lifebuoy"], ["feedback", "Give feedback", "message"]],
+  student: [["trend", "My Trend", "chart"], ["bookings", "My Bookings", "calendar"], ["resources", "Self-care cards", "leaf"], ["relax", "Relax", "wind"], ["help", "Help & contacts", "lifebuoy"]],
+  counsellor: [["help", "Help & contacts", "lifebuoy"]],
+  coordinator: [["help", "Help & contacts", "lifebuoy"]],
 };
 
 export function go(name, query = "") {
@@ -99,8 +99,10 @@ export async function signOut() {
 async function route() {
   const [name, query] = parseHash();
   const ctx = { state, go, query, refreshMe, signOut };
+  if (name === "reset") return auth.reset(ctx);
   if (!state.me) {
     if (name === "signup") return auth.signup(ctx);
+    if (name === "forgot") return auth.forgot(ctx);
     if (name === "help") return auth.publicHelp(ctx);
     if (name !== "login") return go("login");
     return auth.login(ctx);

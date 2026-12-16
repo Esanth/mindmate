@@ -34,6 +34,55 @@ STUDENTS = [
 SLOT_TIMES = ["10:00", "11:00", "15:00", "16:00", "17:00"]
 
 
+def top_up_slots(conn, now=None, days=21):
+    """Make sure the counsellor has weekday slots for the next `days` days (never duplicates a slot)."""
+    now = now or clock.now()
+    row = conn.execute("SELECT id FROM users WHERE login_id = 'COUNSELLOR'").fetchone()
+    if row is None:
+        return 0
+    added = 0
+    for i in range(days + 1):
+        day = now.date() + timedelta(days=i)
+        if day.weekday() >= 5:
+            continue
+        for t in SLOT_TIMES:
+            start = datetime.combine(day, datetime.strptime(t, "%H:%M").time())
+            if start <= now or conn.execute("SELECT 1 FROM slots WHERE counsellor_id = ? AND starts_at = ?",
+                                            (row["id"], start.strftime(ISO))).fetchone():
+                continue
+            conn.execute(
+                "INSERT INTO slots(counsellor_id, starts_at, ends_at, location, created_at) VALUES (?,?,?,?,?)",
+                (row["id"], start.strftime(ISO), (start + timedelta(minutes=50)).strftime(ISO),
+                 content.CAMPUS_COUNSELLOR["location"], now.strftime(ISO)),
+            )
+            added += 1
+    return added
+
+
+def prepare_live(conn, now=None, wipe_students=False):
+    """Get a demo site ready for real people to sign up.
+
+    - Staff demo accounts (COUNSELLOR, COORDINATOR) stay, so the counsellor and coordinator views can be shown.
+    - Demo students can no longer sign in (their password is replaced with an unusable one), but their example
+      check-ins and bookings stay so the counsellor schedule and coordinator summary still have something to show.
+      With wipe_students=True every student account and all its data is deleted instead.
+    - Slots are topped up for the next three weeks so new students always have times to book.
+    Returns (students_removed, demo_logins_disabled, slots_added)."""
+    now = now or clock.now()
+    removed = disabled = 0
+    if wipe_students:
+        removed = conn.execute("DELETE FROM users WHERE role = 'student'").rowcount
+    else:
+        demo = [roll for _, roll in STUDENTS] + ["S2001", "S2002", "S2003", "S2004", "S2005"]
+        marks = ",".join("?" * len(demo))
+        removed = conn.execute(f"DELETE FROM users WHERE role = 'student' AND login_id IN ({marks}) "
+                               "AND login_id LIKE 'S2%'", demo).rowcount  # old 'fresh' demo students
+        disabled = conn.execute(
+            f"UPDATE users SET pw_hash = '!disabled' WHERE role = 'student' AND login_id IN ({marks})", demo).rowcount
+    added = top_up_slots(conn, now)
+    return removed, disabled, added
+
+
 def seed(conn, now=None):
     rnd = random.Random(42)
     now = now or clock.now()
@@ -120,6 +169,7 @@ def seed(conn, now=None):
         for roll, idx in (("S1002", 6), ("S1004", 9), ("S1005", 13)):
             if len(future) > idx:
                 book(roll, future[idx])
+
 
 
 def main():

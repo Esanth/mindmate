@@ -126,8 +126,12 @@ def main():
         ws.cell(row=r, column=4, value=f'=IF(COUNTIFS(Bookings!C:C,">="&A{r},Bookings!C:C,"<"&(A{r}+7),Bookings!E:E,"<>Cancelled")<5,"Hidden (<5)",'
                                        f'COUNTIFS(Bookings!C:C,">="&A{r},Bookings!C:C,"<"&(A{r}+7),Bookings!E:E,"<>Cancelled"))')
 
-    # ------------------------------------------------------------ US12
-    sheet(wb, "PeerTestTasks", ["TaskID", "Task"], [[t["id"], t["text"]] for t in content.PEER_TEST_TASKS], {"Task": 60})
+    # ------------------------------------------------------------ US12 (the web app runs the peer test offline; the kit keeps a form)
+    tasks = ["Sign in and accept the consent screen", "Record a mood check-in with a note",
+             "Find the Tele MANAS number on the Help screen", "Read one self-care card",
+             "Find out whether sessions are confidential (FAQs)", "Book a counselling slot, then find it in My Bookings",
+             "Cancel that booking", "Open My Trend", "Play the breathing exercise and return Home"]
+    sheet(wb, "PeerTestTasks", ["TaskID", "Task"], [[f"t{i + 1}", t] for i, t in enumerate(tasks)], {"Task": 60})
     sheet(wb, "Feedback", ["FeedbackID", "CreatedAt", "TesterLabel", "TasksCompleted", "FeltSafe", "EasyToUse", "ClinicalWording", "Comments", "Status"],
           widths={"ClinicalWording": 50, "Comments": 50, "TasksCompleted": 30}, note="No email column: feedback is anonymous.")
 
